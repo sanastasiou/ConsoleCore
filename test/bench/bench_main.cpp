@@ -171,7 +171,7 @@ constexpr auto kGateTable =
 constexpr auto kPortTable =
     CommandSet(Bind("port", "Service port", &g_port, Int<std::uint16_t>("port").range(1, 1024)));
 
-constexpr std::string_view kGateLine = "1500 auto 10.0.0.7";
+constexpr std::string_view kGateLine = "1500 auto 192.0.2.7";
 
 // The VT100 sequence of scenario 3: type "abc", Left, insert 'X', Backspace, Ctrl-E,
 // submit. Correct editing leaves exactly "abc" on the line, so the expected reply is
@@ -278,11 +278,11 @@ int main() {
         const bool parsed = Int<std::uint16_t>("rpm").parse(cmdline.token(0)).has_value() &&
                             Enum<BenchMode>("mode").parse(cmdline.token(1)).has_value() &&
                             IPv4("addr").parse(cmdline.token(2)).has_value();
-        const bool dispatched = kGateTable.dispatch("gate 1500 auto 10.0.0.7", out) == Status::Ok;
+        const bool dispatched = kGateTable.dispatch("gate 1500 auto 192.0.2.7", out) == Status::Ok;
         return tokenized && parsed && dispatched && (sink.bytes() > 0U);
     };
     static_cast<void>(
-        scenario("tokenize_parse_dispatch", sink, tokenizeParseDispatch, "10.0.0.7", kMaxBatches, 128U, failures));
+        scenario("tokenize_parse_dispatch", sink, tokenizeParseDispatch, "192.0.2.7", kMaxBatches, 128U, failures));
 
     // 6. Bind() get and validated set.
     const auto bindGetSet = [&sink, &out]() noexcept {

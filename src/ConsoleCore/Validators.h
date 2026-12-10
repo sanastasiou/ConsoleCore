@@ -207,6 +207,7 @@ public:
 
 protected:
     constexpr explicit ArgBase(const Name& name) noexcept : name_{name.text()} {}
+    constexpr explicit ArgBase(std::string_view name) noexcept : name_{name} {}
 
 private:
     std::string_view name_;
@@ -294,7 +295,7 @@ private:
 
     template <std::size_t M>
     consteval IntArg(const IntArg<T, M>& other, const std::array<std::uint64_t, N>& keys) noexcept
-        : ArgBase{other}, rules_{other.rules_}, oneOf_{keys} {}
+        : ArgBase{other.name()}, rules_{other.rules_}, oneOf_{keys} {}
 
     // Every oneOf key must also satisfy the range/step rules, so hints and Tab
     // candidates (which emit oneOf verbatim) never offer a value parse() rejects.

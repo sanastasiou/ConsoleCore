@@ -1,0 +1,256 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# ConsoleCore's public CI runs ONLY on free-tier GitHub-hosted runners.
+# Do NOT add Larger Runners or self-hosted/internal hosts here.
+permissions:
+  contents: read
+
+jobs:
+  native-and-coverage:
+    name: Native GCC C++20 + unit tests + 100% coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ cmake ninja-build gcovr
+      - name: Build library + unit tests (strict, no exceptions / no RTTI, coverage-instrumented)
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-std=c++20 -fno-exceptions -fno-rtti -O0 --coverage" \
+            -DCMAKE_EXE_LINKER_FLAGS="--coverage" \
+            -DCONSOLECORE_BUILD_TESTS=ON
+          cmake --build build
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Coverage of src/ (gcovr), fail under 100%
+        run: |
+          gcovr --root . --filter 'src/' \
+            --exclude-unreachable-branches \
+            --fail-under-line 100 --fail-under-function 100 --fail-under-branch 100 \
+            --print-summary --gcov-ignore-parse-errors --txt
+          gcovr --root . --filter 'src/' --lcov --output lcov.info
+      - name: External-consumer smoke test (FetchContent links ConsoleCore::ConsoleCore)
+        run: |
+          set -euo pipefail
+          CONSUMER="$(mktemp -d)"
+          mkdir -p "$CONSUMER/app"
+          cat > "$CONSUMER/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.16)
+          project(external_consumer LANGUAGES CXX)
+          include(FetchContent)
+          FetchContent_Declare(consolecore SOURCE_DIR "$ENV{GITHUB_WORKSPACE}")
+          FetchContent_MakeAvailable(consolecore)
+          add_executable(external_consumer app/main.cpp)
+          target_link_libraries(external_consumer PRIVATE ConsoleCore::ConsoleCore)
+          EOF
+          cat > "$CONSUMER/app/main.cpp" <<'EOF'
+          #include <ConsoleCore.h>
+          int main() {
+              const auto value = ConsoleCore::parseInt<int>("42");
+              return (value.has_value() && *value == 42) ? 0 : 1;
+          }
+          EOF
+          cmake -S "$CONSUMER" -B "$CONSUMER/build" -G Ninja \
+            -DCMAKE_CXX_FLAGS="-std=c++20 -fno-exceptions -fno-rtti"
+          cmake --build "$CONSUMER/build"
+          "$CONSUMER/build/external_consumer"
+          echo "external consumer linked ConsoleCore::ConsoleCore and ran OK"
+      - name: Upload coverage to Codecov (non-blocking on forks / when token absent)
+        uses: codecov/codecov-action@v4
+        continue-on-error: true
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: lcov.info
+          fail_ci_if_error: false
+
+  asan-ubsan-fuzz:
+    name: Clang ASan + UBSan + libFuzzer smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang libclang-dev cmake ninja-build
+      - name: ASan + UBSan build and run
+        run: |
+          cmake -S . -B build-asan -G Ninja \
+            -DCONSOLECORE_BUILD_TESTS=ON \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_CXX_FLAGS="-std=c++20 -fno-exceptions -fno-rtti -fsanitize=address,undefined -fno-omit-frame-pointer -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build build-asan
+          ctest --test-dir build-asan --output-on-failure
+      - name: libFuzzer smoke (>=30k total runs across 3 targets)
+        run: |
+          set -euo pipefail
+          OUT="$(mktemp -d)"
+          LIB_OBJS=()
+          while IFS= read -r s; do
+            o="$OUT/$(printf '%s' "$s" | tr / _).o"
+            clang++ -std=c++20 -O1 -g -fno-exceptions -fno-rtti \
+              -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=all -Isrc -c "$s" -o "$o"
+            LIB_OBJS+=("$o")
+          done < <(find src -name '*.cpp')
+          TOTAL=0
+          for name in console_bytes parsers_validators history_differential; do
+            clang++ -std=c++20 -O1 -g -fno-exceptions -fno-rtti -Wall -Wextra -Werror \
+              -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all -Isrc \
+              "test/fuzz/fuzz_$name.cpp" "${LIB_OBJS[@]}" -o "$OUT/fuzz_$name"
+            "$OUT/fuzz_$name" -runs=0 "test/fuzz/corpus/$name" >/dev/null
+            # #1754: -print_final_stats=1 is what makes libFuzzer emit the stat:: block
+            # at all (the internal ASan fuzz script passes it too). The extraction's
+            # fallback keeps an empty match from tripping `set -euo pipefail` before the
+            # explicit non-empty guard below.
+            "$OUT/fuzz_$name" -runs=10000 -max_len=10240 -timeout=10 -print_final_stats=1 \
+              "test/fuzz/corpus/$name" \
+              > "$OUT/$name.log" 2>&1 || { cat "$OUT/$name.log"; exit 1; }
+            N="$(grep -aoE 'number_of_executed_units:[[:space:]]*[0-9]+' "$OUT/$name.log" | grep -aoE '[0-9]+' | tail -n1)" || N=""
+            if [ -z "$N" ]; then cat "$OUT/$name.log"; exit 1; fi
+            echo "libFuzzer $name: number_of_executed_units=$N"
+            TOTAL=$((TOTAL + N))
+          done
+          echo "libFuzzer smoke total runs=$TOTAL (floor 30000)"
+          [ "$TOTAL" -ge 30000 ]
+
+  static-analysis:
+    name: clang-tidy + cppcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install analyzers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-tidy cppcheck
+      # #24: sources ride BEFORE the `--` separator (xargs appended them after it, so
+      # clang-tidy saw zero inputs and died with "no input files specified", exit 123).
+      # The cppcheck invocation is the exact ubuntu:26.04-proven rc=0 one (cppcheck
+      # 2.19.0-3): --check-level=exhaustive + the five suppressions. Non-empty SRCS guards.
+      - name: clang-tidy (warnings as errors)
+        run: |
+          set -euo pipefail
+          mapfile -t SRCS < <(find src -name '*.cpp' | LC_ALL=C sort)
+          [ "${#SRCS[@]}" -gt 0 ]
+          for f in "${SRCS[@]}"; do
+            clang-tidy --quiet -warnings-as-errors='*' "$f" \
+              -- -x c++ -std=c++20 -fno-exceptions -fno-rtti -Isrc
+          done
+          echo "clang-tidy: ${#SRCS[@]} files checked, 0 findings"
+      - name: cppcheck --enable=all
+        run: |
+          set -euo pipefail
+          mapfile -t SRCS < <(find src -name '*.cpp' | LC_ALL=C sort)
+          [ "${#SRCS[@]}" -gt 0 ]
+          cppcheck --enable=all --error-exitcode=1 --inline-suppr \
+            --std=c++20 --check-level=exhaustive -Isrc \
+            --suppress=missingIncludeSystem --suppress=unusedFunction \
+            --suppress=checkersReport --suppress=functionStatic \
+            --suppress=unmatchedSuppression src
+          echo "cppcheck: ${#SRCS[@]} core TUs + headers under src/ checked, 0 findings"
+
+  arduino-and-platformio:
+    name: arduino-lint + PlatformIO multi-target + pio pkg pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: arduino-lint (official action, compliance strict)
+        uses: arduino/arduino-lint-action@v2
+        with:
+          compliance: strict
+          library-manager: false
+          project-type: library
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: PlatformIO multi-target build (esp32dev / esp32c3 / esp32s3), fail-closed
+        run: pio run -e esp32dev -e esp32c3 -e esp32s3
+      - name: pio pkg pack (verify clean archive)
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("library.json"))["version"])')"
+          pio pkg pack . -o /tmp
+          test -f "/tmp/ConsoleCore-${VERSION}.tar.gz"
+          set -euo pipefail
+          ARCHIVE_LIST="$(tar -tzf "/tmp/ConsoleCore-${VERSION}.tar.gz")"
+          test -n "$ARCHIVE_LIST"
+          ! printf '%s\n' "$ARCHIVE_LIST" | grep -E '(^|/)(ci|test|tests|docs|scripts|extras|sonar-project\.properties)(/|$)'
+
+  esp-idf-check:
+    name: ESP-IDF component manifest + CMake check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate idf_component.yml + standalone CMake build (no ESP-IDF install needed)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build python3-yaml
+          python3 - <<'PY'
+          import json
+          import yaml
+          doc = yaml.safe_load(open("idf_component.yml"))
+          lib = json.load(open("library.json"))
+          assert doc["version"] == lib["version"], (doc["version"], lib["version"])
+          assert doc["license"] == "MIT", doc["license"]
+          for key in ("url", "repository", "issues"):
+              assert str(doc.get(key, "")).startswith("https://github.com/sanastasiou/ConsoleCore"), key
+          for chip in ("esp32", "esp32c3", "esp32s3"):
+              assert chip in doc["targets"], chip
+          for p in ("docs", "examples", "scripts", "tests", "wokwi.toml", "diagram.json"):
+              assert p in doc["files"]["exclude"], p
+          PY
+          cmake -S . -B build-idf -G Ninja -DCMAKE_CXX_FLAGS="-std=c++20 -fno-exceptions -fno-rtti"
+          cmake --build build-idf
+          cmake --install build-idf --prefix /tmp/cc-idf
+          test -f /tmp/cc-idf/lib/cmake/ConsoleCore/ConsoleCoreConfig.cmake
+          echo "idf_component.yml + CMake package config OK"
+
+  sonarcloud:
+    name: SonarCloud quality gate
+    runs-on: ubuntu-latest
+    # Job-level `if:` may NOT reference secrets.* (GitHub Actions syntax rule); gate the
+    # scan step on the env var instead and emit a notice when the token is absent.
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Derive project version from library.json
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 -c 'import json; print(json.load(open("library.json"))["version"])')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: SonarCloud scan
+        if: env.SONAR_TOKEN != ''
+        # #24: the deprecated v4 SonarCloud wrapper pulled a pinned cache action that
+        # GitHub Actions rejects in "Set up job" before any if: evaluates; the official
+        # node24 scan action has zero nested cache actions.
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >
+            -Dsonar.organization=sanastasiou
+            -Dsonar.projectKey=sanastasiou_ConsoleCore
+            -Dsonar.projectName=ConsoleCore
+            -Dsonar.projectVersion=${{ steps.meta.outputs.version }}
+            -Dsonar.sources=src
+            -Dsonar.sourceEncoding=UTF-8
+      - name: Skip notice (SONAR_TOKEN absent)
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::secrets.SONAR_TOKEN is not set — skipping SonarCloud scan."

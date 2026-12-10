@@ -1,0 +1,36 @@
+version: "2.0.0"
+description: >-
+  Zero-heap C++20 command console core for ESP-IDF and other 32-bit
+  microcontrollers: strict overflow-checked parsers, a reentrant quoted
+  tokenizer, zero-heap callbacks and printf-free output, with no dynamic
+  allocation, exceptions or RTTI.
+url: "https://github.com/sanastasiou/ConsoleCore"
+repository: "https://github.com/sanastasiou/ConsoleCore.git"
+issues: "https://github.com/sanastasiou/ConsoleCore/issues"
+license: "MIT"
+targets:
+  - esp32
+  - esp32s2
+  - esp32s3
+  - esp32c3
+  - esp32c6
+  - esp32h2
+dependencies:
+  idf: ">=5.0"
+files:
+  exclude:
+    - ".github"
+    - ".githooks"
+    - ".woodpecker"
+    - "build"
+    - "build-reports"
+    - "ci"
+    - "docs"
+    - "examples"
+    - "extras"
+    - "scripts"
+    - "test"
+    - "tests"
+    - "sonar-project.properties"
+    - "wokwi.toml"
+    - "diagram.json"

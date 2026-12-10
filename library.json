@@ -1,0 +1,45 @@
+{
+  "name": "ConsoleCore",
+  "version": "2.0.0",
+  "description": "Zero-heap C++20 command console core for ESP32 and other 32-bit microcontrollers: strict parsers, quoted tokenizer, zero-heap callbacks, printf-free output.",
+  "keywords": ["cli", "console", "command", "serial", "shell", "parser", "zero-heap", "embedded", "esp32"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sanastasiou/ConsoleCore"
+  },
+  "authors": [
+    {
+      "name": "Stefanos Anastasiou",
+      "email": "stef.anastasiou@protonmail.ch",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/sanastasiou/ConsoleCore",
+  "frameworks": ["arduino", "espidf"],
+  "platforms": ["espressif32"],
+  "headers": "ConsoleCore.h",
+  "build": {
+    "srcDir": "src",
+    "flags": ["-std=gnu++20"]
+  },
+  "examples": ["examples/*/*.ino"],
+  "export": {
+    "exclude": [
+      ".github",
+      ".githooks",
+      ".woodpecker",
+      "build",
+      "build-reports",
+      "ci",
+      "docs",
+      "extras",
+      "scripts",
+      "test",
+      "tests",
+      "sonar-project.properties",
+      "wokwi.toml",
+      "diagram.json"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+---
+# Strict profile: every family of safety checks is on, warnings are errors.
+# Union / vararg / non-const-global / pointer-arithmetic / reinterpret-cast checks
+# stay enabled. The only checks off are style-only rules with no safety content:
+#   modernize-use-trailing-return-type  (pure syntax preference)
+#   readability-identifier-length       (naming preference)
+#   readability-magic-numbers / cppcoreguidelines-avoid-magic-numbers
+#                                       (named constants are used for every limit;
+#                                        test literals are not production code)
+#   misc-include-cleaner                (include-what-you-use bookkeeping)
+#   llvm-header-guard                   (LLVM house style for guard names)
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  hicpp-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -misc-include-cleaner
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'src/.*'
+FormatStyle: file
+CheckOptions:
+  - key: cppcoreguidelines-macro-usage.AllowedRegexp
+    value: '^(CONSOLE_CORE_|CONSOLECORE_)'
+  - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
+    value: true
+  - key: cppcoreguidelines-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
+    value: true
+  # Distinct parameter types (double vs uint8_t) are not "easily swappable";
+  # identical adjacent types are still flagged.
+  - key: bugprone-easily-swappable-parameters.ModelImplicitConversions
+    value: false
+...

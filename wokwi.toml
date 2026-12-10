@@ -1,0 +1,8 @@
+# Wokwi browser/VS Code ESP32 simulator configuration for ConsoleCore.
+# Build the BasicUsage example for the esp32dev board (DevKit v1, the same ESP32 silicon
+# the on-silicon benchmarks run on), then start the simulation: Wokwi serves the firmware
+# below and opens a UART0 serial monitor. `pio run` populates the .pio build directory.
+[wokwi]
+version = 1
+firmware = '.pio/build/esp32dev/firmware.bin'
+elf = '.pio/build/esp32dev/firmware.elf'

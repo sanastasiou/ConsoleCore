@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "author": "Stefanos Anastasiou",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": { "builder": "pio-consolecore-basicusage" }
+    },
+    {
+      "type": "wokwi-serial-monitor",
+      "id": "monitor",
+      "top": -120,
+      "left": 40,
+      "attrs": { "baud": "115200" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "monitor:RX", "green" ],
+    [ "esp:RX0", "monitor:TX", "yellow" ]
+  ],
+  "dependencies": {}
+}

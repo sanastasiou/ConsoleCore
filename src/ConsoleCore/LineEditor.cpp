@@ -203,9 +203,9 @@ void applyNavKey(EditState& st, std::span<char> buf, const EditParams& p, char k
 }
 
 // Apply a finished CSI parameter sequence with the given final byte.
-void applySequence(EditState& st, std::span<char> buf, const EditParams& p, char final) noexcept {
-    if (final != '~') {
-        applyNavKey(st, buf, p, final);
+void applySequence(EditState& st, std::span<char> buf, const EditParams& p, char finalByte) noexcept {
+    if (finalByte != '~') {
+        applyNavKey(st, buf, p, finalByte);
         return;
     }
     // Only a single-digit parameter is a Home/End/Delete code. Multi-digit function

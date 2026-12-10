@@ -32,8 +32,8 @@ constexpr ConsoleConfig kWide = validateConfig(ConsoleConfig{
     .maxLineLength = 260U, .maxTokens = 4U, .maxCommands = 4U, .historyBytes = 640U, .historyMaxEntries = 8U});
 
 [[noreturn]] void fail(const char* what) noexcept {
+    static_cast<void>(what);
     __builtin_trap();
-    (void)what;  // unreachable
 }
 
 // std::deque reference oracle mirroring detail::historyPush/Up/Down/Detach/Clear/ForEach.

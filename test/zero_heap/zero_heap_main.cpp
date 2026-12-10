@@ -119,7 +119,7 @@ int main() {
     BufferOutput cliSink;
     OutputWriter cliOut{cliSink, false};
     Device device;
-    expect(kCli.dispatch("net ip 10.0.0.1", cliOut) == Status::Ok);
+    expect(kCli.dispatch("net ip 192.0.2.1", cliOut) == Status::Ok);
     expect(kCli.dispatch("net tx 0xA1B2 x y", cliOut) == Status::Ok);
     expect(kCli.dispatch("dev port 443", cliOut, device) == Status::Ok);
     expect(kCli.dispatch(R"(dev host "esp-\"1")", cliOut, device) == Status::InvalidArgs);
@@ -128,7 +128,7 @@ int main() {
     expect(kCli.dispatch("mode auto yes", cliOut) == Status::InvalidArgs);
     expect(kCli.dispatch("nope", cliOut) == Status::NotFound);
     expect((device.port == 443U) && (device.rpm == 1500) && (std::string_view{device.host} == "esp-1"));
-    expect(cliSink.text().starts_with("10.0.0.1/24 A1B2 2 port = 443\r\nerror: argument 1 'esp-\"1' is not a valid"));
+    expect(cliSink.text().starts_with("192.0.2.1/24 A1B2 2 port = 443\r\nerror: argument 1 'esp-\"1' is not a valid"));
     std::size_t candidates = 0U;
     const auto count = [&candidates](std::string_view /*candidate*/) noexcept { ++candidates; };
     const std::array<std::string_view, 1U> path{"mode"};

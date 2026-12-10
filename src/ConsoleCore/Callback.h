@@ -16,7 +16,7 @@ namespace detail {
 // FunctionRef::bind): the storage / object slot is unused.
 template <auto Function, typename R, typename... Args>
 R invokeFunction(const void* /*unused*/, Args... args) noexcept {
-    return Function(std::forward<Args>(args)...);
+    return Function(static_cast<Args&&>(args)...);
 }
 
 // In-object storage of a StaticCallback; InlineBytes == 0 stores nothing, so a
@@ -78,7 +78,7 @@ public:
         return cb;
     }
 
-    R operator()(Args... args) const noexcept { return invoker_(storage_.data(), std::forward<Args>(args)...); }
+    R operator()(Args... args) const noexcept { return invoker_(storage_.data(), static_cast<Args&&>(args)...); }
 
     [[nodiscard]] explicit operator bool() const noexcept { return invoker_ != &invokeNothing; }
 
@@ -90,13 +90,13 @@ private:
     template <typename Fn>
     static R invokeEmpty(const void* /*storage*/, Args... args) noexcept {
         const Fn callable{};
-        return callable(std::forward<Args>(args)...);
+        return callable(static_cast<Args&&>(args)...);
     }
 
     template <typename Fn>
     static R invokeStored(const void* storage, Args... args) noexcept {
         const Fn* const callable = std::launder(static_cast<const Fn*>(storage));
-        return (*callable)(std::forward<Args>(args)...);
+        return (*callable)(static_cast<Args&&>(args)...);
     }
 
     [[no_unique_address]] detail::CallbackStorage<InlineBytes> storage_{};
@@ -127,7 +127,7 @@ public:
         return FunctionRef{nullptr, &detail::invokeFunction<Function, R, Args...>};
     }
 
-    R operator()(Args... args) const noexcept { return invoker_(object_, std::forward<Args>(args)...); }
+    R operator()(Args... args) const noexcept { return invoker_(object_, static_cast<Args&&>(args)...); }
 
 private:
     using Invoker = R (*)(const void*, Args...) noexcept;
@@ -137,7 +137,7 @@ private:
     template <typename F>
     static R invokeObject(const void* object, Args... args) noexcept {
         const F* const callable = static_cast<const F*>(object);
-        return (*callable)(std::forward<Args>(args)...);
+        return (*callable)(static_cast<Args&&>(args)...);
     }
 
     const void* object_;

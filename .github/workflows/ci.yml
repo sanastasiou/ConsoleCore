@@ -16,11 +16,11 @@ jobs:
     name: Native GCC C++20 + unit tests + 100% coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++ cmake ninja-build gcovr
+        uses: ./.github/actions/apt-install
+        with:
+          packages: g++ cmake ninja-build gcovr
       - name: Build library + unit tests (strict, no exceptions / no RTTI, coverage-instrumented)
         run: |
           cmake -S . -B build -G Ninja \
@@ -65,7 +65,7 @@ jobs:
           "$CONSUMER/build/external_consumer"
           echo "external consumer linked ConsoleCore::ConsoleCore and ran OK"
       - name: Upload coverage to Codecov (non-blocking on forks / when token absent)
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
         continue-on-error: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
@@ -77,11 +77,11 @@ jobs:
     name: Clang ASan + UBSan + libFuzzer smoke
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang libclang-dev cmake ninja-build
+        uses: ./.github/actions/apt-install
+        with:
+          packages: clang libclang-dev cmake ninja-build
       - name: ASan + UBSan build and run
         run: |
           cmake -S . -B build-asan -G Ninja \
@@ -127,11 +127,11 @@ jobs:
     name: clang-tidy + cppcheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install analyzers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-tidy cppcheck
+        uses: ./.github/actions/apt-install
+        with:
+          packages: clang-tidy cppcheck
       # #24: sources ride BEFORE the `--` separator (xargs appended them after it, so
       # clang-tidy saw zero inputs and died with "no input files specified", exit 123).
       # The cppcheck invocation is the exact ubuntu:26.04-proven rc=0 one (cppcheck
@@ -162,19 +162,19 @@ jobs:
     name: arduino-lint + PlatformIO multi-target + pio pkg pack
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: arduino-lint (official action, compliance strict)
-        uses: arduino/arduino-lint-action@v2
+        uses: arduino/arduino-lint-action@4de5fc895deecbda2f6b1cc05de7a8fdd5c4c51f # v2
         with:
           compliance: strict
           library-manager: false
           project-type: library
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Install PlatformIO
-        run: pip install platformio
+        run: 'pip install --only-binary :all: --require-hashes -r .github/requirements/platformio.txt'
       - name: PlatformIO multi-target build (esp32dev / esp32c3 / esp32s3), fail-closed
         run: pio run -e esp32dev -e esp32c3 -e esp32s3
       - name: pio pkg pack (verify clean archive)
@@ -191,12 +191,14 @@ jobs:
     name: ESP-IDF component manifest + CMake check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install toolchain
+        uses: ./.github/actions/apt-install
+        with:
+          packages: cmake ninja-build python3-yaml
       - name: Validate idf_component.yml + standalone CMake build (no ESP-IDF install needed)
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build python3-yaml
           python3 - <<'PY'
           import json
           import yaml
@@ -225,7 +227,7 @@ jobs:
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Derive project version from library.json
@@ -234,12 +236,20 @@ jobs:
           set -euo pipefail
           VERSION="$(python3 -c 'import json; print(json.load(open("library.json"))["version"])')"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Install build tools for compile_commands.json
+        if: env.SONAR_TOKEN != ''
+        uses: ./.github/actions/apt-install
+        with:
+          packages: g++ cmake ninja-build
+      - name: Generate compile_commands.json
+        if: env.SONAR_TOKEN != ''
+        run: cmake -S . -B build-sonar -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="-std=c++20 -fno-exceptions -fno-rtti"
       - name: SonarCloud scan
         if: env.SONAR_TOKEN != ''
         # #24: the deprecated v4 SonarCloud wrapper pulled a pinned cache action that
         # GitHub Actions rejects in "Set up job" before any if: evaluates; the official
         # node24 scan action has zero nested cache actions.
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io
@@ -251,6 +261,7 @@ jobs:
             -Dsonar.projectVersion=${{ steps.meta.outputs.version }}
             -Dsonar.sources=src
             -Dsonar.sourceEncoding=UTF-8
+            -Dsonar.cfamily.compile-commands=build-sonar/compile_commands.json
       - name: Skip notice (SONAR_TOKEN absent)
         if: env.SONAR_TOKEN == ''
         run: echo "::notice::secrets.SONAR_TOKEN is not set — skipping SonarCloud scan."

@@ -24,7 +24,7 @@ if(ESP_PLATFORM)
     return()
 endif()
 
-project(ConsoleCore VERSION 2.0.1 LANGUAGES CXX)
+project(ConsoleCore VERSION 2.0.2 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)

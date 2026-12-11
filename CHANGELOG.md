@@ -7,6 +7,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-11
+
+Patch release improving package discoverability across the Arduino Library Manager,
+PlatformIO Registry, ESP-IDF Component Registry and GitHub Topics. No public C++ API or
+wire-format changes.
+
+### Changed
+
+- **Arduino Library Manager (`library.properties`):** Updated `sentence` and `paragraph` to
+  surface the key search terms (`CLI`, `serial`, `shell`, `terminal`, `REPL`, `UART`, `VT100`,
+  `autocomplete`, `history`) — Arduino Library Manager indexes those fields directly.
+- **PlatformIO Registry (`library.json`):** Expanded `keywords` with `command-line`, `repl`,
+  `terminal`, `uart`, `vt100`, `autocomplete`, `history`, `cpp20` and `misra`.
+- **ESP-IDF Component Registry (`idf_component.yml`):** Added `tags` (`cli`, `console`,
+  `shell`, `repl`, `terminal`, `serial`, `uart`, `parser`, `vt100`, `zero-heap`, `cpp20`,
+  `embedded`) for registry tag filtering.
+- **GitHub repository metadata:** Expanded repository topics to 20/20 to cover
+  serial / shell / terminal / REPL / UART / VT100 / autocomplete / parser discovery.
+
 ## [2.0.1] - 2026-12-11
 
 Patch release tightening C++20 static-analysis compliance, zero-heap link verification, and CI
@@ -91,6 +110,7 @@ exceptions and no RTTI**.
   ESP32 / ESP32-C3 / ESP32-S3 Flash/RAM size budgets gated in CI. See
   [`docs/BENCHMARKS.md`](https://github.com/sanastasiou/ConsoleCore/blob/main/docs/BENCHMARKS.md).
 
-[Unreleased]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/sanastasiou/ConsoleCore/releases/tag/v2.0.0

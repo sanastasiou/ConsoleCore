@@ -1,4 +1,4 @@
-version: "2.0.0"
+version: "2.0.1"
 description: >-
   Zero-heap C++20 command console core for ESP-IDF and other 32-bit
   microcontrollers: strict overflow-checked parsers, a reentrant quoted
@@ -25,6 +25,7 @@ files:
     - "build"
     - "build-reports"
     - "ci"
+    - "codecov.yml"
     - "docs"
     - "examples"
     - "extras"

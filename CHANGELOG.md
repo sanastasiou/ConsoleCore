@@ -7,6 +7,48 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-11
+
+Patch release tightening C++20 static-analysis compliance, zero-heap link verification, and CI
+reproducibility following the initial public `v2.0.0` launch and public SonarCloud audit (0 Bugs,
+0 Vulnerabilities, 0 Code Smells, 0 Security Hotspots). No public API or wire-format changes.
+
+### Fixed
+
+- **C++20 forwarding & slicing hygiene (`src/ConsoleCore/`):**
+  - Replaced `std::forward<Args>(args)...` on non-forwarding fixed template parameters in
+    `Callback.h` (`invokeFunction`, `StaticCallback`, `FunctionRef`) with exact
+    `static_cast<Args&&>(args)...` reference-collapsing casts (SonarCloud `cpp:S5417`).
+  - Eliminated `IntArg<T, M>` → `ArgBase` copy-constructor slicing in `Validators.h` via an
+    explicit protected `ArgBase(std::string_view)` constructor (`cpp:S5912`).
+  - Renamed local parameter `final` → `finalByte` in `LineEditor.cpp` (`applySequence`) to
+    avoid shadowing the C++ contextual keyword (`cpp:S1669`).
+  - Parenthesized `((2U * frame) + 1U)` in `History.cpp` for `clang-tidy 21`
+    `readability-math-missing-parentheses`.
+- **Zero-heap link guard & test hygiene (`test/`):**
+  - Added matching sized and unsized poisoned global `operator delete` / `operator delete[]`
+    overloads in `test/zero_heap/guard_operator_new.cpp` (`cpp:S1265`) with a new `DELETE`
+    negative-control probe in `test/zero_heap/heap_probe.cpp`.
+  - Moved the unused-parameter cast before `__builtin_trap()` in
+    `test/fuzz/fuzz_history_differential.cpp` (`cpp:S1763`).
+  - Switched test IPv4 fixtures in `test/bench/bench_main.cpp` and
+    `test/zero_heap/zero_heap_main.cpp` from RFC 1918 (`10.0.0.x`) to RFC 5737 `TEST-NET-1`
+    (`192.0.2.x`, `cpp:S1313`).
+
+### Changed
+
+- **CI determinism & supply-chain hardening (`.github/`):**
+  - Added a local composite action (`.github/actions/apt-install/action.yml`) that ensures
+    Ubuntu archive sources exist on GitHub-hosted runners and retries transient APT mirror errors
+    (`Acquire::Retries=3`).
+  - Pinned all external GitHub Actions in `ci.yml` and `release.yml` to full 40-character commit
+    SHAs (`githubactions:S7637`), migrated SonarCloud scanning to `SonarSource/sonarqube-scan-action`
+    with CMake `compile_commands.json`, scoped `contents: write` in `release.yml` strictly to the
+    `github-release` job (`S8233`), and locked PlatformIO / ESP-IDF Python installs to
+    `--only-binary :all: --require-hashes` requirements files (`S8541` / `S8544`).
+  - Added `codecov.yml` excluding `test/**` and `examples/**` so coverage reporting reflects
+    library `src/` cleanly at `100.0%`.
+
 ## [2.0.0] - 2026-12-10
 
 Initial public release of ConsoleCore: a zero-heap, `printf`-free, C++20 command-console core for
@@ -49,5 +91,6 @@ exceptions and no RTTI**.
   ESP32 / ESP32-C3 / ESP32-S3 Flash/RAM size budgets gated in CI. See
   [`docs/BENCHMARKS.md`](https://github.com/sanastasiou/ConsoleCore/blob/main/docs/BENCHMARKS.md).
 
-[Unreleased]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/sanastasiou/ConsoleCore/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/sanastasiou/ConsoleCore/releases/tag/v2.0.0

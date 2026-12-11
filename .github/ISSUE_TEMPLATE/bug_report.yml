@@ -27,7 +27,7 @@ body:
     attributes:
       label: ConsoleCore version
       description: The version from `CONSOLE_CORE_VERSION` (see `library.properties`).
-      placeholder: "2.0.0"
+      placeholder: "2.0.1"
     validations:
       required: true
   - type: dropdown

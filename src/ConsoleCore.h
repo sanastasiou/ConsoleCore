@@ -2,7 +2,7 @@
 #define CONSOLECORE_H
 
 // ConsoleCore: zero-heap C++20 embedded console core. No Arduino dependency.
-#define CONSOLE_CORE_VERSION "2.0.1"
+#define CONSOLE_CORE_VERSION "2.0.2"
 
 #include "ConsoleCore/Callback.h"
 #include "ConsoleCore/Command.h"

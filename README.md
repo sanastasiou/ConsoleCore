@@ -96,7 +96,7 @@ extern "C" void app_main(void) {
 platform = espressif32
 board = esp32dev
 framework = arduino
-lib_deps = sanastasiou/ConsoleCore@^2.0.1
+lib_deps = sanastasiou/ConsoleCore@^2.0.2
 build_flags = -std=gnu++20
 ```
 
@@ -106,7 +106,7 @@ build_flags = -std=gnu++20
 include(FetchContent)
 FetchContent_Declare(ConsoleCore
     GIT_REPOSITORY https://github.com/sanastasiou/ConsoleCore.git
-    GIT_TAG        v2.0.1)
+    GIT_TAG        v2.0.2)
 FetchContent_MakeAvailable(ConsoleCore)
 
 add_executable(app main.cpp)

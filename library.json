@@ -1,8 +1,27 @@
 {
   "name": "ConsoleCore",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Zero-heap C++20 command console core for ESP32 and other 32-bit microcontrollers: strict parsers, quoted tokenizer, zero-heap callbacks, printf-free output.",
-  "keywords": ["cli", "console", "command", "serial", "shell", "parser", "zero-heap", "embedded", "esp32"],
+  "keywords": [
+    "cli",
+    "console",
+    "command",
+    "command-line",
+    "serial",
+    "shell",
+    "repl",
+    "terminal",
+    "uart",
+    "vt100",
+    "autocomplete",
+    "history",
+    "parser",
+    "zero-heap",
+    "cpp20",
+    "misra",
+    "embedded",
+    "esp32"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/sanastasiou/ConsoleCore"

@@ -1,9 +1,22 @@
-version: "2.0.1"
+version: "2.0.2"
 description: >-
   Zero-heap C++20 command console core for ESP-IDF and other 32-bit
   microcontrollers: strict overflow-checked parsers, a reentrant quoted
   tokenizer, zero-heap callbacks and printf-free output, with no dynamic
   allocation, exceptions or RTTI.
+tags:
+  - cli
+  - console
+  - shell
+  - repl
+  - terminal
+  - serial
+  - uart
+  - parser
+  - vt100
+  - zero-heap
+  - cpp20
+  - embedded
 url: "https://github.com/sanastasiou/ConsoleCore"
 repository: "https://github.com/sanastasiou/ConsoleCore.git"
 issues: "https://github.com/sanastasiou/ConsoleCore/issues"
